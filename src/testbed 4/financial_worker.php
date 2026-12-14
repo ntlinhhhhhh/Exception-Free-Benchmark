@@ -16,7 +16,7 @@ $db = new mysqli($db_host, $db_user, $db_pass, $db_name);
 echo "Financial Report Worker running...\n";
 
 while (true) {
-    $res = $db->query("SELECT id, region_filter FROM heavy_report_jobs WHERE status = 'PENDING' LIMIT 1");
+        $res = $db->query("SELECT id, region_filter FROM heavy_report_jobs WHERE status = 'PENDING' or status = 'FAILED' ORDER BY RAND() LIMIT 1");
     if ($res->num_rows > 0) {
         $job    = $res->fetch_assoc();
         $job_id = (int)$job['id'];
@@ -36,8 +36,6 @@ while (true) {
 
         try {
             $data_res = $db->query($report_sql);
-
-            sleep(5);
 
             $filename     = uniqid('finance_report_') . '.csv';
             $download_dir = '/var/www/html/downloads';
@@ -63,5 +61,5 @@ while (true) {
             error_log("Job $job_id failed: " . $e->getMessage());
         }
     }
-    sleep(2);
+    sleep(300);
 }
