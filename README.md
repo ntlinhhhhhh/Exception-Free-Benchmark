@@ -423,7 +423,7 @@ This benchmark evaluates state-of-the-art (SOTA) security testing tools—includ
       <td align="center">❌</td>
       <td align="center">❌</td>
       <td align="center">❌</td>
-      <td align="center">✅</td>
+      <td align="center">❌</td>
       <td align="center">❌</td>
       <td align="center">❌</td>
       <td align="center">❌</td>
