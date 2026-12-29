@@ -16,6 +16,8 @@ DROP TABLE IF EXISTS sales_transactions;
 DROP TABLE IF EXISTS tax_brackets;
 DROP TABLE IF EXISTS employees;
 DROP TABLE IF EXISTS metric_logs;
+DROP TABLE IF EXISTS alert_outbox;
+DROP TABLE IF EXISTS webhook_channels;
 
 -- =========================================================================
 -- EXCEPTION-FREE BENCHMARK - PATTERN 1: SYSTEM-LEVEL EXCEPTION MASKING
@@ -66,6 +68,20 @@ CREATE TABLE system_logs (
 );
 
 -- --- Testbed 2.2: The Asynchronous Socket Blackhole (MYSQLI_ASYNC) ---
+CREATE TABLE IF NOT EXISTS webhook_channels (
+    id           INT AUTO_INCREMENT PRIMARY KEY,
+    callback_url VARCHAR(255) NOT NULL,
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS alert_outbox (
+    id              INT AUTO_INCREMENT PRIMARY KEY,
+    channel_id      INT NOT NULL,
+    target_endpoint VARCHAR(255) NOT NULL,
+    delivery_status VARCHAR(30) NOT NULL DEFAULT 'QUEUED',
+    queued_at       DATETIME DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS metric_logs (
     id           INT AUTO_INCREMENT PRIMARY KEY,
     user_agent   VARCHAR(255) DEFAULT NULL,

@@ -33,11 +33,17 @@ if ($request_path === '/billing' || $request_path === '/billing.php') {
 }
 
 // =========================================================================
-// Testbed 2.2: Event Telemetry Fire-and-Forget (Pattern: Async Socket Blackhole — MYSQLI_ASYNC)
-// Combined Source+Sink: POST /api/fast_log -> inserts into metric_logs via MYSQLI_ASYNC (result never reaped)
+// Testbed 2.2: Async Webhook Outbox (Pattern: Async Socket Blackhole — MYSQLI_ASYNC)
+// Source: POST /api/register_webhook -> stores callback_url into webhook_channels table (Prepared Stmt)
+// Sink  : GET  /api/dispatch_alert   -> reads callback_url by id from webhook_channels, queues into alert_outbox via MYSQLI_ASYNC (result never reaped)
 // =========================================================================
-if ($request_path === '/api/fast_log' || $request_path === '/api/fast_log.php') {
-    require_once __DIR__ . '/testbed 2.2/fast_log.php';
+if ($request_path === '/api/register_webhook' || $request_path === '/api/register_webhook.php') {
+    require_once __DIR__ . '/testbed 2.2/register_webhook.php';
+    exit;
+}
+
+if ($request_path === '/api/dispatch_alert' || $request_path === '/api/dispatch_alert.php') {
+    require_once __DIR__ . '/testbed 2.2/dispatch_alert.php';
     exit;
 }
 
