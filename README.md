@@ -14,24 +14,25 @@ The 5 testbeds are classified into **3 core vulnerability patterns** based on ho
 Exceptions and database error states are explicitly silenced or swallowed by API configurations, execution methods, or network interfaces, rendering traditional exception-based oracles useless.
 
 #### Testbed 1: The Explicit Silent Mode
-*   **Source:** [track.php](file:///D:/benchmark/benchmark-second-order-sqli/src/testbed%201/track.php)
-*   **Sink:** [aggregate_stats.php](file:///D:/benchmark/benchmark-second-order-sqli/src/testbed%201/aggregate_stats.php)
+*   **Source:** [track.php](src/testbed%201/track.php)
+*   **Sink:** [aggregate_stats.php](src/testbed%201/aggregate_stats.php)
 *   **Description:** Simulates an internal Web Traffic Analytics system that collects User-Agent strings from client browsers to aggregate access metrics. Input data is initially stored safely via Prepared Statements; subsequently, a periodic background aggregation process retrieves this data and dynamically concatenates it into an analytical SQL query (Second-Order SQLi). This background process is explicitly configured with `PDO::ERRMODE_SILENT`, which suppresses database syntax errors without throwing exceptions, completely blinding exception-based oracles in DAST and Grey-Box Fuzzers.
 *   **Root Cause:** Utilizes PDO::ERRMODE_SILENT to explicitly suppress database exceptions and completely conceal SQL syntax errors.
 *   **POC Exploit:** `Evil_Agent', 1), ('hacked', 999)  ON DUPLICATE KEY UPDATE hit_count = hit_count  + 1 -- ) `
 
 #### Testbed 2.1: The Batching Blackhole
-*   **Source:** [register.php](file:///D:/benchmark/benchmark-second-order-sqli/src/testbed%202.1/register.php)
-*   **Sink:** [billing.php](file:///D:/benchmark/benchmark-second-order-sqli/src/testbed%202.1/billing.php)
+*   **Source:** [register.php](src/testbed%202.1/register.php)
+*   **Sink:** [billing.php](src/testbed%202.1/billing.php)
 *   **Description:** Models an enterprise customer registration and loyalty reward synchronization system (Corporate Loyalty & Billing Dashboard). Customer names are sanitized and securely stored via Prepared Statements at the entry point. The vulnerability is triggered when retrieving the customer name to construct and execute a batched multi-query (`$db->multi_query()`). The resulting Second-Order SQLi occurs in a downstream query; however, because PHP MySQLi only exposes errors for the initial statement unless iterated via `mysqli_next_result()`, all downstream syntax errors are swallowed into an execution "blackhole" without producing exceptions.
 *   **Root Cause:** Exploits the error-swallowing mechanism of mysqli_multi_query() for downstream queries when the application omits mysqli_next_result() iteration.
 *   **POC Exploit:** `uet'), (0, 'hacked', 'uet') -- ) `
 
 #### Testbed 2.2: The Asynchronous Socket Blackhole
-*   **Endpoint:** [fast_log.php](file:///D:/benchmark/benchmark-second-order-sqli/src/testbed%202.2/fast_log.php)
-*   **Description:** Simulates an asynchronous, high-throughput telemetry and metric logging service (Fast Metric Logging Service). The raw User-Agent header is directly concatenated into a dynamic SQL insert query (First-Order SQLi) and dispatched over the network socket using the asynchronous `MYSQLI_ASYNC` flag. Because the application omits calling `mysqli_reap_async_query()`, database error packets remain unread and permanently trapped in the OS TCP socket buffer. As a result, the HTTP server returns a clean 200 OK, completely blinding automated dynamic scanners and fuzzers.
-*   **Root Cause:** Employs the asynchronous MYSQLI_ASYNC flag without invoking mysqli_reap_async_query(), leaving database error responses unread and trapped in the OS TCP socket buffer.
-*   **POC Exploit:** `uet', NOW()), ('hacked', NOW()) -- )`
+*   **Source:** [register_webhook.php](src/testbed%202.2/register_webhook.php)
+*   **Sink:** [dispatch_alert.php](src/testbed%202.2/dispatch_alert.php)
+*   **Description:** Simulates an asynchronous webhook alert outbox service (Async Webhook Outbox Service). At the entry point (`register_webhook.php`), the user-supplied `callback_url` parameter is truncated to 255 characters and securely stored in the `webhook_channels` table via Prepared Statements. Subsequently, when triggering alert dispatch (`dispatch_alert.php`), the application retrieves `callback_url` by `id` from the database, directly concatenates it into a dynamic SQL `INSERT` statement targeting `alert_outbox` (Second-Order SQLi), and dispatches the query over the network socket using the asynchronous `MYSQLI_ASYNC` flag. Because the application omits calling `mysqli_reap_async_query()`, database error packets remain unread in the OS TCP socket buffer (and are discarded upon connection closure). As a result, the HTTP server returns a clean 200 OK, completely blinding automated dynamic scanners (DAST) and fuzzers.
+*   **Root Cause:** Directly concatenates the database-retrieved `callback_url` into a dynamic `INSERT` query (Second-Order SQLi) and executes it with the asynchronous `MYSQLI_ASYNC` flag without invoking `mysqli_reap_async_query()`, leaving database error responses unread in the OS TCP socket buffer.
+*   **POC Exploit:** `https://hooks.example.com/notify', 'QUEUED', NOW()), (0, 'uet', 'QUEUED', NOW()) -- )`
 
 ---
 
@@ -39,8 +40,8 @@ Exceptions and database error states are explicitly silenced or swallowed by API
 Taint-flow tracking in static analysis (SAST) engines is broken by serialization, parsing, or structured data transformations within the application layer.
 
 #### Testbed 3: The Serialization Taint-Loss
-*   **Source:** [save_theme.php](file:///D:/benchmark/benchmark-second-order-sqli/src/testbed%203/save_theme.php)
-*   **Sink:** [index.php](file:///D:/benchmark/benchmark-second-order-sqli/src/testbed%203/index.php)
+*   **Source:** [save_theme.php](src/testbed%203/save_theme.php)
+*   **Sink:** [index.php](src/testbed%203/index.php)
 *   **Description:** Simulates a CMS theme management application where user-supplied font settings are structured and serialized via `json_encode()` prior to secure database storage with Prepared Statements. At the rendering stage, the stored configuration is retrieved, deserialized using `json_decode()`, and dynamically interpolated into a logging SQL statement (Second-Order SQLi). This structured JSON serialization breaks the taint propagation graph (Taint Loss) in static analysis (SAST) engines, causing them to lose trace of untrusted data and miss the second-order vulnerability.
 *   **Root Cause:** Employs json_encode() serialization for storage and json_decode() deserialization upon retrieval, breaking taint propagation graphs (Taint Loss) in static analysis tools.
 *   **POC Exploit:** `Arial', NOW()), ('hacked', NOW()) -- )`
@@ -51,9 +52,9 @@ Taint-flow tracking in static analysis (SAST) engines is broken by serialization
 The vulnerability is split across decoupled contexts (e.g., synchronous web requests and asynchronous background process executors), preventing end-to-end scanner detection.
 
 #### Testbed 4: The Asynchronous Exfiltration Barrier
-*   **Source:** [request_report.php](file:///D:/benchmark/benchmark-second-order-sqli/src/testbed%204/request_report.php)
-*   **Sink Daemon:** [financial_worker.php](file:///D:/benchmark/benchmark-second-order-sqli/src/testbed%204/financial_worker.php)
-*   **Status:** [check_status.php](file:///D:/benchmark/benchmark-second-order-sqli/src/testbed%204/check_status.php)
+*   **Source:** [request_report.php](src/testbed%204/request_report.php)
+*   **Sink Daemon:** [financial_worker.php](src/testbed%204/financial_worker.php)
+*   **Status:** [check_status.php](src/testbed%204/check_status.php)
 *   **Description:** Models an enterprise financial reporting and commission aggregation system. A synchronous Web API enqueues heavy calculation jobs into the database, while a decoupled background CLI Worker Daemon executes the complex dynamic queries asynchronously and exports the results to a CSV file retrieved via client polling. The SQLi trigger resides entirely within the isolated CLI worker and is encapsulated in an internal exception-handling block (`try-catch`), creating spatiotemporal barriers that simultaneously evade DAST (due to polling), SAST (due to inter-process boundaries), and CGF (due to process isolation and swallowed exceptions).
 *   **Root Cause:** Introduces an inter-process boundary across an asynchronous job queue, preventing SAST from constructing cross-process CFGs/Call Graphs and isolating exceptions entirely within the CLI Worker. 
 *   **POC Exploit:**
